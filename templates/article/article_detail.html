@@ -1,0 +1,374 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ article.title }} - AzamBlog{% endblock title %}
+
+{% block content %}
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Bosh sahifa</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'article_list' %}">Maqolalar</a></li>
+            <li class="breadcrumb-item active">{{ article.title|truncatewords:5 }}</li>
+        </ol>
+    </nav>
+
+    <!-- Maqola -->
+    <article class="card mb-4">
+        {% if article.photo %}
+            <img src="{{ article.photo.url }}" class="card-img-top"
+                 alt="{{ article.title }}" style="max-height: 400px; object-fit: cover;">
+        {% endif %}
+
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <h1 class="card-title">{{ article.title }}</h1>
+                    <div class="text-muted">
+                        <i class="fas fa-user"></i> {{ article.author.username }}
+                        | <i class="fas fa-calendar"></i> {{ article.date|date:"d.m.Y H:i" }}
+                        | <i class="fas fa-comments"></i> {{ comments_count }} izoh
+                    </div>
+                </div>
+
+                {% if user.is_authenticated and user == article.author %}
+                    <div class="btn-group">
+                        <a href="{% url 'article_update' article.pk %}" class="btn btn-warning">
+                            <i class="fas fa-edit"></i> Tahrirlash
+                        </a>
+                        <a href="{% url 'article_delete' article.pk %}" class="btn btn-danger">
+                            <i class="fas fa-trash"></i> O'chirish
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+
+            {% if article.summary %}
+                <div class="alert alert-info">
+                    <h5><i class="fas fa-info-circle"></i> Qisqacha mazmuni:</h5>
+                    <p class="mb-0">{{ article.summary }}</p>
+                </div>
+            {% endif %}
+
+            <!-- Maqola matni -->
+            <div class="article-content mb-4">
+                {{ article.body|safe }}
+            </div>
+
+            <hr class="my-4">
+
+            <!-- Like va Share tugmalari -->
+            <div class="d-flex justify-content-between mb-4">
+                <div class="btn-group">
+                    <button class="btn btn-outline-primary btn-sm like-btn" data-article-id="{{ article.pk }}">
+                        <i class="fas fa-thumbs-up"></i> Yoqdi
+                        <span class="badge bg-primary ms-1" id="like-count">0</span>
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-share-alt"></i> Ulashish
+                    </button>
+                </div>
+
+                <a href="{% url 'article_list' %}" class="btn btn-outline-dark">
+                    <i class="fas fa-arrow-left"></i> Barcha maqolalar
+                </a>
+            </div>
+        </div>
+    </article>
+
+    <!-- Izohlar qismi -->
+    <div class="card">
+        <div class="card-header bg-light">
+            <h4 class="mb-0">
+                <i class="fas fa-comments text-primary"></i>
+                Izohlar
+                <span class="badge bg-primary rounded-pill">{{ comments_count }}</span>
+            </h4>
+        </div>
+
+        <div class="card-body">
+            <!-- Izoh qoldirish formasi -->
+            {% if user.is_authenticated %}
+                <div class="mb-4">
+                    <form method="post" action="{% url 'add_comment' article.pk %}" id="comment-form">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-comment-dots"></i> Izoh qoldirish
+                            </label>
+                            {{ comment_form.text }}
+                            <div class="form-text">
+                                Izohingiz 1000 belgidan oshmasligi kerak.
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane"></i> Izohni yuborish
+                        </button>
+                    </form>
+                </div>
+            {% else %}
+                <div class="alert alert-info">
+                    <p class="mb-0">
+                        <i class="fas fa-info-circle"></i>
+                        Izoh qoldirish uchun
+                        <a href="{% url 'login' %}" class="alert-link">tizimga kiring</a>
+                        yoki
+                        <a href="{% url 'signup' %}" class="alert-link">ro'yxatdan o'ting</a>.
+                    </p>
+                </div>
+            {% endif %}
+
+            <hr class="my-4">
+
+            <!-- Izohlar ro'yxati -->
+            {% if comments %}
+                <div class="comments-section">
+                    <h5 class="mb-3">Barcha izohlar:</h5>
+
+                    {% for comment in comments %}
+                    <div class="card mb-3 {% if user == comment.author %}border-primary{% endif %}" id="comment-{{ comment.id }}">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div class="d-flex align-items-center">
+                                    <div class="me-3">
+                                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center"
+                                             style="width: 40px; height: 40px;">
+                                            <i class="fas fa-user"></i>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-0">
+                                            {{ comment.author.username }}
+                                            {% if user == comment.author %}
+                                            <span class="badge bg-primary ms-1">Siz</span>
+                                            {% endif %}
+                                            {% if user == article.author %}
+                                            <span class="badge bg-success ms-1">Muallif</span>
+                                            {% endif %}
+                                        </h6>
+                                        <small class="text-muted">
+                                            <i class="fas fa-clock"></i> {{ comment.created_date|date:"d.m.Y H:i" }}
+                                        </small>
+                                    </div>
+                                </div>
+
+                                {% if user == comment.author or user.is_superuser %}
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                            type="button" data-bs-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        {% if user == comment.author %}
+                                        <li>
+                                            <button class="dropdown-item edit-comment-btn"
+                                                    data-comment-id="{{ comment.id }}">
+                                                <i class="fas fa-edit"></i> Tahrirlash
+                                            </button>
+                                        </li>
+                                        {% endif %}
+                                        <li>
+                                            <a class="dropdown-item text-danger"
+                                               href="{% url 'delete_comment' comment.pk %}"
+                                               onclick="return confirm('Izohni o\'chirishni istaysizmi?')">
+                                                <i class="fas fa-trash"></i> O'chirish
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="comment-text">
+                                {{ comment.text|linebreaks }}
+                            </div>
+
+                            {% if comment.created_date != comment.updated_date %}
+                            <small class="text-muted">
+                                <i class="fas fa-edit"></i> {{ comment.updated_date|date:"d.m.Y H:i" }} da tahrirlangan
+                            </small>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-comment-slash fa-3x text-muted mb-3"></i>
+                    <h5>Hozircha izohlar yo'q</h5>
+                    <p class="text-muted">Birinchi izohni siz qoldiring!</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="card-footer bg-light text-center">
+            <small class="text-muted">
+                <i class="fas fa-info-circle"></i>
+                Har bir foydalanuvchi o'z izohlarini tahrirlashi yoki o'chirishi mumkin.
+            </small>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript for AJAX comments -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Izoh formasi uchun AJAX
+    const commentForm = document.getElementById('comment-form');
+    if (commentForm) {
+        commentForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+            const articleId = {{ article.pk }};
+
+            fetch(`/articles/${articleId}/comment/`, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Yangi izohni ro'yxatga qo'shish
+                    const commentsSection = document.querySelector('.comments-section');
+                    const newComment = `
+                        <div class="card mb-3 border-primary" id="comment-${data.comment_id}">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div class="d-flex align-items-center">
+                                        <div class="me-3">
+                                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center"
+                                                 style="width: 40px; height: 40px;">
+                                                <i class="fas fa-user"></i>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0">
+                                                ${data.author}
+                                                <span class="badge bg-primary ms-1">Siz</span>
+                                            </h6>
+                                            <small class="text-muted">
+                                                <i class="fas fa-clock"></i> ${data.created_date}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="comment-text">
+                                    ${data.text.replace(/\n/g, '<br>')}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+
+                    if (commentsSection.querySelector('#no-comments')) {
+                        commentsSection.innerHTML = '<h5 class="mb-3">Barcha izohlar:</h5>' + newComment;
+                    } else {
+                        commentsSection.querySelector('.card:first-child')?.insertAdjacentHTML('afterend', newComment);
+                    }
+
+                    // Formani tozalash
+                    commentForm.reset();
+
+                    // Izohlar sonini yangilash
+                    const commentsCount = document.querySelector('.badge.rounded-pill');
+                    if (commentsCount) {
+                        commentsCount.textContent = parseInt(commentsCount.textContent) + 1;
+                    }
+
+                    // Xabar ko'rsatish
+                    showAlert('Izohingiz muvaffaqiyatli qo\'shildi!', 'success');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                // showAlert('Xatolik yuz berdi. Qayta urinib ko\'ring.', 'danger');
+            });
+        });
+    }
+
+    // Like tugmasi
+    const likeBtn = document.querySelector('.like-btn');
+    if (likeBtn) {
+        likeBtn.addEventListener('click', function() {
+            const articleId = this.dataset.articleId;
+            // Bu yerda like tizimini yozishingiz mumkin
+            showAlert('Like bosildi!', 'info');
+        });
+    }
+
+    // Alert ko'rsatish funksiyasi
+    function showAlert(message, type) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+        alertDiv.style.zIndex = '1050';
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(alertDiv);
+
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 3000);
+    }
+});
+</script>
+
+<style>
+    .article-content {
+        font-size: 1.1rem;
+        line-height: 1.6;
+    }
+
+    .article-content p {
+        margin-bottom: 1.2rem;
+    }
+
+    .article-content img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 5px;
+        margin: 15px 0;
+    }
+
+    .article-content table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 20px 0;
+    }
+
+    .article-content table, .article-content th, .article-content td {
+        border: 1px solid #ddd;
+        padding: 8px;
+    }
+
+    .article-content th {
+        background-color: #f8f9fa;
+    }
+
+    .article-content blockquote {
+        border-left: 4px solid #007bff;
+        padding-left: 15px;
+        margin: 20px 0;
+        font-style: italic;
+        color: #555;
+    }
+
+    /* Izohlar uchun style'lar */
+    .comment-text {
+        font-size: 1rem;
+        line-height: 1.5;
+        padding-left: 55px;
+    }
+
+    .comments-section .card:hover {
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .dropdown-toggle::after {
+        display: none;
+    }
+</style>
+{% endblock content %}

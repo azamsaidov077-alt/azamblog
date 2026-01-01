@@ -1,0 +1,223 @@
+<!-- templates/article/article_list.html -->
+{% extends 'base.html' %}
+
+{% block title %}Maqolalar - AzamBlog{% endblock title %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Sarlavha va yangi maqola tugmasi -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0">
+            <i class="fas fa-newspaper text-primary"></i>
+            Maqolalar
+            <small class="text-muted fs-6">
+                ({{ total_articles }} ta)
+            </small>
+        </h1>
+
+        {% if user.is_authenticated %}
+        <div class="d-flex gap-2">
+            <a href="{% url 'article_list' %}"
+               class="btn btn-outline-secondary {% if not request.GET.my %}active{% endif %}">
+                <i class="fas fa-globe"></i> Barchasi
+            </a>
+            <a href="{% url 'article_list' %}?my=1"
+               class="btn btn-outline-primary {% if request.GET.my %}active{% endif %}">
+                <i class="fas fa-user"></i> Mening maqolalarim
+                {% if my_articles_count %}
+                <span class="badge bg-primary rounded-pill">{{ my_articles_count }}</span>
+                {% endif %}
+            </a>
+            <a href="{% url 'article_create' %}" class="btn btn-success">
+                <i class="fas fa-plus-circle"></i> Yangi Maqola
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Filtr mavjud bo'lsa -->
+    {% if request.GET.my and user.is_authenticated %}
+    <div class="alert alert-info d-flex align-items-center mb-4">
+        <i class="fas fa-filter me-2"></i>
+        <div>
+            <strong>Filtr yoqilgan:</strong> Faqat sizning maqolalaringiz ko'rsatilmoqda.
+            <a href="{% url 'article_list' %}" class="alert-link">Barchasini ko'rish</a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Maqolalar ro'yxati -->
+    {% if articles %}
+        <div class="row g-4">
+            {% for article in articles %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm border-0">
+                    <!-- Rasm qismi -->
+                    <div class="position-relative">
+                        {% if article.photo %}
+                        <img src="{{ article.photo.url }}"
+                             class="card-img-top"
+                             alt="{{ article.title }}"
+                             style="height: 200px; object-fit: cover;">
+                        {% else %}
+                        <div class="card-img-top bg-light d-flex align-items-center justify-content-center"
+                             style="height: 200px;">
+                            <i class="fas fa-image fa-3x text-secondary"></i>
+                        </div>
+                        {% endif %}
+
+                        <!-- Muallif badge -->
+                        <span class="position-absolute top-0 end-0 m-2">
+                            <span class="badge bg-dark bg-opacity-75">
+                                <i class="fas fa-user"></i> {{ article.author.username }}
+                            </span>
+                        </span>
+                    </div>
+
+                    <!-- Card body -->
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title mb-2">
+                            <a href="{% url 'article_detail' article.pk %}"
+                               class="text-decoration-none text-dark">
+                                {{ article.title|truncatechars:60 }}
+                            </a>
+                        </h5>
+
+                        <p class="card-text text-muted small mb-3">
+                            <i class="fas fa-calendar-alt"></i>
+                            {{ article.date|date:"d.m.Y" }}
+                            <span class="mx-1">•</span>
+                            <i class="fas fa-clock"></i>
+                            {{ article.date|date:"H:i" }}
+                        </p>
+
+                        <p class="card-text flex-grow-1">
+                            {% if article.summary %}
+                                {{ article.summary|truncatewords:20 }}
+                            {% else %}
+                                {{ article.body|striptags|truncatewords:20 }}
+                            {% endif %}
+                        </p>
+
+                        <div class="mt-auto pt-3 border-top">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <a href="{% url 'article_detail' article.pk %}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-eye"></i> O'qish
+                                </a>
+
+                                {% if user == article.author %}
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'article_update' article.pk %}"
+                                       class="btn btn-outline-warning">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{% url 'article_delete' article.pk %}"
+                                       class="btn btn-outline-danger">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+        <nav aria-label="Page navigation" class="mt-5">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.my %}&my=1{% endif %}">
+                        <i class="fas fa-chevron-left"></i> Oldingi
+                    </a>
+                </li>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% if request.GET.my %}&my=1{% endif %}">{{ num }}</a>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.my %}&my=1{% endif %}">
+                        Keyingi <i class="fas fa-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+
+    {% else %}
+        <!-- Maqolalar yo'q -->
+        <div class="text-center py-5 my-5">
+            <div class="mb-4">
+                <i class="fas fa-newspaper fa-4x text-muted opacity-50"></i>
+            </div>
+
+            <h3 class="mb-3">Maqolalar topilmadi</h3>
+
+            {% if request.GET.my and user.is_authenticated %}
+                <p class="text-muted mb-4">
+                    Siz hali hech qanday maqola yozmagansiz.
+                </p>
+                <a href="{% url 'article_new' %}" class="btn btn-success btn-lg">
+                    <i class="fas fa-plus-circle"></i> Birinchi maqolani yozish
+                </a>
+            {% else %}
+                <p class="text-muted mb-4">
+                    Hozircha maqolalar mavjud emas. Birinchi bo'lib maqola yozing!
+                </p>
+                {% if user.is_authenticated %}
+                <a href="{% url 'article_new' %}" class="btn btn-success btn-lg">
+                    <i class="fas fa-plus-circle"></i> Birinchi maqolani yozish
+                </a>
+                {% else %}
+                <div class="d-flex justify-content-center gap-3">
+                    <a href="{% url 'login' %}" class="btn btn-primary">
+                        <i class="fas fa-sign-in-alt"></i> Kirish
+                    </a>
+                    <a href="{% url 'signup' %}" class="btn btn-success">
+                        <i class="fas fa-user-plus"></i> Ro'yxatdan o'tish
+                    </a>
+                </div>
+                {% endif %}
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+
+<style>
+    .card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        border: 1px solid rgba(0,0,0,.125);
+    }
+
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,.1);
+    }
+
+    .card-title a:hover {
+        color: var(--bs-primary) !important;
+    }
+
+    .badge {
+        font-size: 0.75em;
+        padding: 0.35em 0.65em;
+    }
+</style>
+{% endblock content %}

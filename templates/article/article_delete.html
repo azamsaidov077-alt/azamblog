@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ object.title }}ni o'chirish - AzamBlog{% endblock title %}
+
+{% block content %}
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Bosh sahifa</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'article_list' %}">Maqolalar</a></li>
+            <li class="breadcrumb-item">
+                <a href="{% url 'article_detail' object.pk %}">{{ object.title|truncatewords:3 }}</a>
+            </li>
+            <li class="breadcrumb-item active">O'chirish</li>
+        </ol>
+    </nav>
+    
+    <div class="card border-danger">
+        <div class="card-header bg-danger text-white">
+            <h3 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Maqolani O'chirish</h3>
+        </div>
+        
+        <div class="card-body">
+            <div class="alert alert-danger">
+                <h4 class="alert-heading">Ogohlantirish!</h4>
+                <p>Bu maqolani o'chirishni xohlaysizmi? Bu amalni <strong>qaytarib bo'lmaydi</strong>.</p>
+                
+                <hr>
+                
+                <h5>O'chirilayotgan maqola:</h5>
+                <p class="mb-1"><strong>Sarlavha:</strong> {{ object.title }}</p>
+                <p class="mb-1"><strong>Muallif:</strong> {{ object.author.username }}</p>
+                <p class="mb-1"><strong>Yaratilgan sana:</strong> {{ object.date|date:"d.m.Y H:i" }}</p>
+                
+                {% if object.photo %}
+                    <p class="mb-1"><strong>Rasm:</strong> Mavjud</p>
+                {% endif %}
+            </div>
+            
+            <form method="post">
+                {% csrf_token %}
+                
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                    <a href="{% url 'article_detail' object.pk %}" class="btn btn-secondary me-md-2">
+                        <i class="fas fa-arrow-left"></i> Ortga qaytish
+                    </a>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Ha, o'chirishni tasdiqlayman
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <div class="card-footer bg-light">
+            <small class="text-muted">
+                <i class="fas fa-info-circle"></i> 
+                Maqola o'chirilgach, barcha ma'lumotlar butunlay yo'qoladi.
+            </small>
+        </div>
+    </div>
+</div>
+{% endblock content %}

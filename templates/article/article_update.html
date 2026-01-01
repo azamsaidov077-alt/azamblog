@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ article.title }}ni tahrirlash - AzamBlog{% endblock title %}
+
+{% block content %}
+<div class="container mt-4">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Bosh sahifa</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'article_list' %}">Maqolalar</a></li>
+            <li class="breadcrumb-item">
+                <a href="{% url 'article_detail' article.pk %}">{{ article.title|truncatewords:3 }}</a>
+            </li>
+            <li class="breadcrumb-item active">Tahrirlash</li>
+        </ol>
+    </nav>
+
+    <div class="card shadow">
+        <div class="card-header bg-warning text-white">
+            <h3 class="mb-0"><i class="fas fa-edit"></i> Maqolani tahrirlash</h3>
+        </div>
+
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <!-- Sarlavha -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Sarlavha *</label>
+                    <input type="text" name="title" class="form-control" value="{{ article.title }}" required>
+                </div>
+
+                <!-- Qisqacha mazmun -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Qisqacha mazmun</label>
+                    <textarea name="summary" class="form-control" rows="3">{{ article.summary }}</textarea>
+                </div>
+
+                <!-- Asosiy matn - CKEditor -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Asosiy matn *</label>
+                    <textarea name="body" id="editor1" class="form-control" rows="10" required>{{ article.body }}</textarea>
+                </div>
+
+                <!-- Rasm -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Rasm</label>
+                    <input type="file" name="photo" class="form-control" accept="image/*">
+
+                    {% if article.photo %}
+                    <div class="mt-2">
+                        <p class="mb-1">Joriy rasm:</p>
+                        <img src="{{ article.photo.url }}" class="img-thumbnail" style="max-height: 150px;">
+                        <div class="form-check mt-2">
+                            <input type="checkbox" name="photo-clear" id="photo-clear" class="form-check-input">
+                            <label for="photo-clear" class="form-check-label">Rasmni o'chirish</label>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- CKEditor Script -->
+                <script>
+                    CKEDITOR.replace('editor1', {
+                        toolbar: [
+                            ['Bold', 'Italic', 'Underline', 'Strike', 'RemoveFormat'],
+                            ['NumberedList', 'BulletedList', '-', 'Outdent', 'Indent'],
+                            ['Link', 'Unlink'],
+                            ['Image', 'Table', 'HorizontalRule'],
+                            ['Format', 'Font', 'FontSize'],
+                            ['TextColor', 'BGColor'],
+                            ['Maximize', 'Source']
+                        ],
+                        height: 300,
+                        language: 'en'
+                    });
+                </script>
+
+                <!-- Tugmalar -->
+                <div class="d-flex justify-content-between mt-4">
+                    <a href="{% url 'article_detail' article.pk %}" class="btn btn-secondary">Bekor qilish</a>
+                    <div class="btn-group">
+                        <a href="{% url 'article_delete' article.pk %}" class="btn btn-outline-danger">O'chirish</a>
+                        <button type="submit" class="btn btn-warning">Saqlash</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock content %}

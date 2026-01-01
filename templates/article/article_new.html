@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Yangi Maqola - AzamBlog{% endblock title %}
+
+{% block content %}
+<div class="container mt-4">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Bosh sahifa</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'article_list' %}">Maqolalar</a></li>
+            <li class="breadcrumb-item active">Yangi maqola</li>
+        </ol>
+    </nav>
+
+    <div class="card shadow">
+        <div class="card-header bg-success text-white">
+            <h3 class="mb-0"><i class="fas fa-plus-circle"></i> Yangi Maqola</h3>
+        </div>
+
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <!-- Sarlavha -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Sarlavha *</label>
+                    <input type="text" name="title" class="form-control" required>
+                </div>
+
+                <!-- Qisqacha mazmun -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Qisqacha mazmun</label>
+                    <textarea name="summary" class="form-control" rows="3"></textarea>
+                </div>
+
+                <!-- Asosiy matn - CKEditor -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Asosiy matn *</label>
+                    <textarea name="body" id="editor1" class="form-control" rows="10" required></textarea>
+                </div>
+
+                <!-- Rasm -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Rasm</label>
+                    <input type="file" name="photo" class="form-control" accept="image/*">
+                </div>
+
+                <!-- CKEditor Script -->
+                <script>
+                    CKEDITOR.replace('editor1', {
+                        toolbar: [
+                            ['Bold', 'Italic', 'Underline', 'Strike', 'RemoveFormat'],
+                            ['NumberedList', 'BulletedList', '-', 'Outdent', 'Indent'],
+                            ['Link', 'Unlink'],
+                            ['Image', 'Table', 'HorizontalRule'],
+                            ['Format', 'Font', 'FontSize'],
+                            ['TextColor', 'BGColor'],
+                            ['Maximize', 'Source']
+                        ],
+                        height: 300,
+                        language: 'en'
+                    });
+                </script>
+
+                <!-- Tugmalar -->
+                <div class="d-flex justify-content-between mt-4">
+                    <a href="{% url 'article_list' %}" class="btn btn-secondary">Bekor qilish</a>
+                    <button type="submit" class="btn btn-success">Saqlash</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock content %}

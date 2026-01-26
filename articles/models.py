@@ -31,10 +31,10 @@ class Comment(models.Model):
     text = models.TextField(max_length=1000, verbose_name="Izoh matni")
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
-    active = models.BooleanField(default=True)  # Admin tomonidan o'chirish uchun
+    active = models.BooleanField(default=True)
 
     class Meta:
-        ordering = ['-created_date']  # Eng yangi izohlar birinchi
+        ordering = ['-created_date']
 
     def __str__(self):
         return f"Comment by {self.author.username} on {self.article.title}"

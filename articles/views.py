@@ -42,7 +42,7 @@ class ArticleListView(ListView):
         # Maqolalar soni
         context['total_articles'] = Article.objects.count()
 
-        # Joriy foydalanuvchining maqolalari (agar kirgan bo'lsa)
+        # Joriy foydalanuvchining maqolalari
         if self.request.user.is_authenticated:
             context['my_articles_count'] = Article.objects.filter(
                 author=self.request.user
@@ -51,7 +51,7 @@ class ArticleListView(ListView):
         # Qidiruv so'rovi
         context['search_query'] = self.request.GET.get('search', '')
 
-        # Populyar maqolalar (eng ko'p izohga ega bo'lganlar)
+        # Populyar maqolalar
         context['popular_articles'] = Article.objects.annotate(
             comment_count=Count('comments')
         ).order_by('-comment_count')[:5]
@@ -82,19 +82,15 @@ class ArticleDetailView(DetailView):
 
     def get_object(self, queryset=None):
         obj = super().get_object(queryset)
-        # Ko'rishlar sonini oshirish (agar kerak bo'lsa)
-        # obj.views += 1
-        # obj.save(update_fields=['views'])
         return obj
 
 
 class ArticleUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = Article
-    form_class = ArticleForm  # form_class ni ishlatamiz
+    form_class = ArticleForm
     template_name = 'article/article_update.html'
 
     def test_func(self):
-        """Faqat muallif o'z maqolasini tahrirlashi mumkin"""
         article = self.get_object()
         return article.author == self.request.user
 
@@ -113,7 +109,6 @@ class ArticleDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     success_url = reverse_lazy('article_list')
 
     def test_func(self):
-        """Faqat muallif o'z maqolasini o'chirishi mumkin"""
         article = self.get_object()
         return article.author == self.request.user
 
@@ -128,11 +123,10 @@ class ArticleDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
 
 class ArticleCreateView(LoginRequiredMixin, CreateView):
     model = Article
-    form_class = ArticleForm  # form_class ni ishlatamiz
+    form_class = ArticleForm
     template_name = 'article/article_new.html'
 
     def form_valid(self, form):
-        # Avtomatik joriy foydalanuvchini muallif qilamiz
         form.instance.author = self.request.user
         messages.success(self.request, "Maqola muvaffaqiyatli yaratildi!")
         return super().form_valid(form)
@@ -141,11 +135,8 @@ class ArticleCreateView(LoginRequiredMixin, CreateView):
         return reverse_lazy('article_detail', kwargs={'pk': self.object.pk})
 
 
-# ===================== COMMENT VIEWS =====================
-
 @login_required
 def add_comment(request, pk):
-    """Yangi izoh qo'shish"""
     article = get_object_or_404(Article, pk=pk)
 
     if request.method == 'POST':
@@ -158,7 +149,6 @@ def add_comment(request, pk):
 
             messages.success(request, 'Izohingiz muvaffaqiyatli qo\'shildi!')
 
-            # Agar AJAX so'rov bo'lsa
             if request.headers.get('x-requested-with') == 'XMLHttpRequest':
                 return JsonResponse({
                     'success': True,
@@ -179,10 +169,8 @@ def add_comment(request, pk):
 
 @login_required
 def edit_comment(request, pk):
-    """Izohni tahrirlash"""
     comment = get_object_or_404(Comment, pk=pk)
 
-    # Faqat izoh muallifi tahrirlashi mumkin
     if request.user != comment.author and not request.user.is_superuser:
         messages.error(request, 'Siz bu izohni tahrirlay olmaysiz!')
         return redirect('article_detail', pk=comment.article.pk)
@@ -202,7 +190,6 @@ def edit_comment(request, pk):
 
         return redirect('article_detail', pk=comment.article.pk)
 
-    # GET so'rovi uchun (modal form yoki alohida sahifa)
     return render(request, 'article/edit_comment.html', {
         'comment': comment,
         'form': CommentForm(instance=comment)
@@ -211,11 +198,9 @@ def edit_comment(request, pk):
 
 @login_required
 def delete_comment(request, pk):
-    """Izohni o'chirish"""
     comment = get_object_or_404(Comment, pk=pk)
     article_pk = comment.article.pk
 
-    # Faqat izoh muallifi yoki superuser o'chira oladi
     if request.user == comment.author or request.user.is_superuser:
         comment.delete()
         messages.success(request, 'Izoh muvaffaqiyatli o\'chirildi!')
@@ -228,10 +213,7 @@ def delete_comment(request, pk):
     return redirect('article_detail', pk=article_pk)
 
 
-# ===================== HELPER FUNCTIONS =====================
-
 def get_avatar_color(username):
-    """Foydalanuvchi nomiga qarab rang generatsiya qilish"""
     colors = [
         'bg-primary', 'bg-secondary', 'bg-success',
         'bg-danger', 'bg-warning', 'bg-info', 'bg-dark'
@@ -241,10 +223,9 @@ def get_avatar_color(username):
     return colors[index]
 
 
-# ===================== ADDITIONAL VIEWS =====================
 
 def search_articles(request):
-    """Kengaytirilgan qidiruv"""
+
     query = request.GET.get('q', '')
 
     if query:
@@ -269,7 +250,6 @@ def search_articles(request):
 
 @login_required
 def my_articles(request):
-    """Foydalanuvchining barcha maqolalari"""
     articles = Article.objects.filter(
         author=request.user
     ).order_by('-date')
@@ -284,7 +264,6 @@ def my_articles(request):
 
 
 class AuthorArticlesView(ListView):
-    """Muallifning barcha maqolalari"""
     model = Article
     template_name = 'article/author_articles.html'
     context_object_name = 'articles'
@@ -311,7 +290,6 @@ class AuthorArticlesView(ListView):
         return context
 
 
-# ===================== API VIEWS (AJAX) =====================
 
 def get_comments(request, pk):
     """AJAX orqali izohlarni olish"""
@@ -344,9 +322,7 @@ def toggle_article_like(request, pk):
     """Maqolani like/dislike qilish"""
     article = get_object_or_404(Article, pk=pk)
 
-    # Bu yerda Like modelini yaratishingiz kerak
-    # Hozircha demo uchun
-    liked = False  # Database dan tekshirish kerak
+    liked = False
 
     if liked:
         # Like ni olib tashlash
@@ -361,7 +337,7 @@ def toggle_article_like(request, pk):
         return JsonResponse({
             'success': True,
             'liked': liked,
-            'likes_count': 0,  # Database dan olish kerak
+            'likes_count': 0,
         })
 
     return redirect('article_detail', pk=article.pk)

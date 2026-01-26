@@ -1,4 +1,3 @@
-# app1/admin.py
 
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
@@ -15,11 +14,11 @@ class CustomUserAdmin(UserAdmin):
     list_filter = ['is_staff', 'is_active', 'age']
 
     fieldsets = UserAdmin.fieldsets + (
-        ("Qo'shimcha ma'lumotlar", {'fields': ('age',)}),  # Teskap tirnoq ishlating
+        ("Qo'shimcha ma'lumotlar", {'fields': ('age',)}),
     )
 
     add_fieldsets = UserAdmin.add_fieldsets + (
-        ("Qo'shimcha ma'lumotlar", {'fields': ('age',)}),  # Teskap tirnoq ishlating
+        ("Qo'shimcha ma'lumotlar", {'fields': ('age',)}),
     )
 
 
